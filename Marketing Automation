@@ -1,0 +1,147 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(MarketingApp());
+
+class MarketingApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Marketing Automation',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: CampaignListScreen(),
+    );
+  }
+}
+
+class Campaign {
+  final String name;
+  final String message;
+  final String recipientEmail;
+
+  Campaign({required this.name, required this.message, required this.recipientEmail});
+}
+
+class CampaignListScreen extends StatefulWidget {
+  @override
+  _CampaignListScreenState createState() => _CampaignListScreenState();
+}
+
+class _CampaignListScreenState extends State<CampaignListScreen> {
+  List<Campaign> campaigns = [];
+
+  void _navigateToAddCampaign() async {
+    final newCampaign = await Navigator.push<Campaign>(
+      context,
+      MaterialPageRoute(builder: (context) => AddCampaignScreen()),
+    );
+    if (newCampaign != null) {
+      setState(() {
+        campaigns.add(newCampaign);
+      });
+    }
+  }
+
+  void _sendEmails(Campaign campaign) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('Sending email to ${campaign.recipientEmail}...')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Campaigns'),
+      ),
+      body: ListView.builder(
+        itemCount: campaigns.length,
+        itemBuilder: (context, index) {
+          final campaign = campaigns[index];
+          return ListTile(
+            title: Text(campaign.name),
+            subtitle: Text('To: ${campaign.recipientEmail}'),
+            trailing: IconButton(
+              icon: Icon(Icons.send),
+              onPressed: () => _sendEmails(campaign),
+            ),
+            onTap: () {
+            },
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _navigateToAddCampaign,
+        tooltip: 'Add Campaign',
+        child: Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+class AddCampaignScreen extends StatefulWidget {
+  @override
+  _AddCampaignScreenState createState() => _AddCampaignScreenState();
+}
+
+class _AddCampaignScreenState extends State<AddCampaignScreen> {
+  final _formKey = GlobalKey<FormState>();
+  String _name = '';
+  String _message = '';
+  String _recipientEmail = '';
+
+  void _saveCampaign() {
+    if (_formKey.currentState!.validate()) {
+      _formKey.currentState!.save();
+      final campaign = Campaign(
+        name: _name,
+        message: _message,
+        recipientEmail: _recipientEmail,
+      );
+      Navigator.pop(context, campaign);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('New Campaign'),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              TextFormField(
+                decoration: InputDecoration(labelText: 'Campaign Name'),
+                validator: (value) => value!.isEmpty ? 'Please enter campaign name' : null,
+                onSaved: (value) => _name = value!,
+              ),
+              TextFormField(
+                decoration: InputDecoration(labelText: 'Message'),
+                validator: (value) => value!.isEmpty ? 'Please enter message' : null,
+                onSaved: (value) => _message = value!,
+                maxLines: 3,
+              ),
+              TextFormField(
+                decoration: InputDecoration(labelText: 'Recipient Email'),
+                validator: (value) => value!.isEmpty || !value.contains('@')
+                    ? 'Please enter valid email'
+                    : null,
+                onSaved: (value) => _recipientEmail = value!,
+              ),
+              SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _saveCampaign,
+                child: Text('Create Campaign'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
